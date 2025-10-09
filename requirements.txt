@@ -1,0 +1,13 @@
+sqlite3
+pandas
+re
+nltk
+scikit-learn
+streamlit
+plotly
+textblob
+traceback
+fitz
+pypdf
+docx
+io
