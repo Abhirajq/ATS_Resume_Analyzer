@@ -1,8 +1,10 @@
 import sqlite3
 from datetime import datetime
+from pathlib import Path
 import pandas as pd
 
-DB_PATH = "ai_feedback.db"
+# Local database next to the code, whatever directory the app is started from. Git-ignored.
+DB_PATH = str(Path(__file__).resolve().parent.parent / "database" / "ai_feedback.db")
 
 class DatabaseManager:
     """Manages all database interactions using SQLite."""
@@ -16,6 +18,7 @@ class DatabaseManager:
 
     def _init_db(self):
         """Initialize the database with all required tables."""
+        Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
         conn = self._connect()
         c = conn.cursor()
 
@@ -95,8 +98,8 @@ class DatabaseManager:
         """Fetch the most frequent JD skills to enrich skill extraction."""
         try:
             conn = self._connect()
-            query = f'SELECT skill_name FROM jd_skills ORDER BY frequency DESC LIMIT {limit}'
-            df = pd.read_sql_query(query, conn)
+            query = 'SELECT skill_name FROM jd_skills ORDER BY frequency DESC LIMIT ?'
+            df = pd.read_sql_query(query, conn, params=(int(limit),))
             conn.close()
             return list(df['skill_name'])
         except Exception:

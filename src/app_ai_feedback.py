@@ -1,3 +1,9 @@
+import sys
+from pathlib import Path
+
+# Make the repository root importable, so "src.*" imports work with: streamlit run src/<page>.py
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 import streamlit as st
 import pandas as pd
 import io
@@ -21,7 +27,7 @@ except ImportError:
 from src.ml_model import generate_ai_feedback
 from src.keyword_match import calculate_ats_score, extract_keywords # Added extract_keywords
 from src.skill_extractor import extract_skills_from_text 
-from database_manager import init_db, save_feedback, log_interaction, fetch_recent_interactions, DatabaseManager
+from src.database_manager import init_db, save_feedback, log_interaction, fetch_recent_interactions, DatabaseManager
 
 # Initialize database manager and tables when app starts
 init_db()
@@ -106,37 +112,21 @@ if st.button("🔍 Analyze"):
         
         # --- Run Analysis ---
         try:
-            
-            # --- MODIFICATION START ---
             # 1. Store JD Skills for future skill extraction
             jd_skills_to_save = extract_keywords(final_jd_text, top_n=50) # Use top 50 TF-IDF keywords
             try:
                 db_manager.upsert_jd_skills(jd_skills_to_save)
             except Exception as e:
                 st.warning(f"⚠️ Could not save JD skills to database: {e}")
-            # --- MODIFICATION END ---
             
             # --- ATS & Keyword Matching ---
             ats_score, matched_keywords, missing_keywords = calculate_ats_score(final_resume_text, final_jd_text)
             
-            # --- AI model feedback ---
+            # --- Rule-based feedback ---
             ai_response = generate_ai_feedback(final_resume_text)
-
-            # --- Results Display ---
-            st.subheader("📊 Analysis Results")
-            st.metric(label="ATS Score", value=f"{ats_score}%", help="Higher score means better keyword match to the JD.")
-
-            st.subheader("✅ Keyword Analysis")
-            st.markdown(f"**Matched Keywords:** {', '.join(matched_keywords) or 'None'}")
-            st.markdown(f"**Missing Keywords:** {', '.join(missing_keywords) or 'None'}")
 
             # --- Skill extraction ---
             extracted_skills = extract_skills_from_text(final_resume_text)
-            st.subheader("🧩 Extracted Skills")
-            st.markdown(", ".join(extracted_skills) if extracted_skills else "No skills detected.")
-
-            st.subheader("💬 AI Feedback")
-            st.write(ai_response)
             
             # --- Database Logging ---
             try:
@@ -149,22 +139,49 @@ if st.button("🔍 Analyze"):
             except Exception as e:
                 st.warning(f"⚠️ Could not log analysis data to database: {e}")
 
-            # --- Collect Feedback ---
-            st.markdown("---")
-            st.subheader("⭐ Rate the Feedback")
-            rating = st.slider("How useful was the AI feedback?", 1, 5, 3, key='feedback_slider')
-            if st.button("💾 Save Feedback", key='save_button'):
-                try:
-                    save_feedback(final_resume_text, ai_response, rating)
-                    st.success("✅ Feedback saved successfully!")
-                except Exception as e:
-                    st.error(f"Error saving feedback: {e}")
+            # Keep the result in the session: Streamlit reruns this script on every click,
+            # so the feedback form below needs it after the "Analyze" click has passed.
+            st.session_state["analysis"] = {
+                "resume_text": final_resume_text,
+                "score": ats_score,
+                "matched": sorted(matched_keywords),
+                "missing": sorted(missing_keywords),
+                "skills": extracted_skills,
+                "feedback": ai_response,
+            }
 
         except Exception as e:
             st.error("⚠️ An error occurred during analysis.")
             st.text(traceback.format_exc())
     else:
         st.warning("Please provide text content for **both** the Resume and Job Description using either file upload or manual paste.")
+
+# --- RESULTS (shown until the next analysis) ---
+result = st.session_state.get("analysis")
+if result:
+    st.subheader("📊 Analysis Results")
+    st.metric(label="ATS Score", value=f"{result['score']}%", help="Higher score means better keyword match to the JD.")
+
+    st.subheader("✅ Keyword Analysis")
+    st.markdown(f"**Matched Keywords:** {', '.join(result['matched']) or 'None'}")
+    st.markdown(f"**Missing Keywords:** {', '.join(result['missing']) or 'None'}")
+
+    st.subheader("🧩 Extracted Skills")
+    st.markdown(", ".join(result["skills"]) if result["skills"] else "No skills detected.")
+
+    st.subheader("💬 Feedback")
+    st.write(result["feedback"])
+
+    # --- Collect Feedback ---
+    st.markdown("---")
+    st.subheader("⭐ Rate the Feedback")
+    rating = st.slider("How useful was the feedback?", 1, 5, 3, key='feedback_slider')
+    if st.button("💾 Save Feedback", key='save_button'):
+        try:
+            save_feedback(result["resume_text"], result["feedback"], rating)
+            st.success("✅ Feedback saved successfully!")
+        except Exception as e:
+            st.error(f"Error saving feedback: {e}")
 
 # --- HISTORY SECTION (UNCHANGED) ---
 st.markdown("---")

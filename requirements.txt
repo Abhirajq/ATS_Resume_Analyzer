@@ -1,13 +1,9 @@
-sqlite3
+streamlit
 pandas
-re
 nltk
 scikit-learn
-streamlit
 plotly
 textblob
-traceback
-fitz
 pypdf
-docx
-io
+python-docx
+PyMuPDF

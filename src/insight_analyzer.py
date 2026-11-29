@@ -1,7 +1,7 @@
 import pandas as pd
 from textblob import TextBlob
 from collections import Counter
-from database_manager import DatabaseManager # Corrected to use the class
+from src.database_manager import DatabaseManager # Corrected to use the class
 
 class InsightAnalyzer:
     def __init__(self, db_path=None):

@@ -1,6 +1,6 @@
 
 import re
-from database_manager import DatabaseManager 
+from src.database_manager import DatabaseManager 
 
 # --- INITIALIZATION: Combine base skills with learned skills ---
 

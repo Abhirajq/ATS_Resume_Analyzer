@@ -1,8 +1,14 @@
+import sys
+from pathlib import Path
+
+# Make the repository root importable, so "src.*" imports work with: streamlit run src/<page>.py
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 import streamlit as st
 import pandas as pd
 import plotly.express as px
 from src.insight_analyzer import InsightAnalyzer
-from database_manager import fetch_recent_interactions
+from src.database_manager import fetch_recent_interactions
 
 st.set_page_config(page_title="Resume Analysis Dashboard", page_icon="📊", layout="wide")
 st.title("📊 AI Resume Analyzer Dashboard")

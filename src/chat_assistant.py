@@ -1,3 +1,9 @@
+import sys
+from pathlib import Path
+
+# Make the repository root importable, so "src.*" imports work with: streamlit run src/<page>.py
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 import streamlit as st
 import pandas as pd
 from src.ml_model import generate_ai_feedback # Reusing the basic feedback model

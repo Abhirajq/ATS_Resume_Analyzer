@@ -1,0 +1,9 @@
+# Local app data: analysis history can contain résumé text.
+*.db
+database/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
